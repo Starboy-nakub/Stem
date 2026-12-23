@@ -157,10 +157,16 @@
                         </div>
                     </div>
                 </section>
-                <section class="rounded-3xl bg-white border border-outline-variant shadow-md p-8">
-                    <h3 class="font-headline-lg text-headline-lg font-bold text-on-surface mb-4">กิจกรรมล่าสุด</h3>
-                    <p class="text-on-surface-variant font-body-lg">6767676767676767 อย่าสงสัย วอเตอ/7 หวานเจี้ยบ</p>
-                </section>
+            <section class="rounded-3xl bg-white border border-outline-variant shadow-md p-8">
+  <h3 class="font-headline-lg text-headline-lg font-bold text-on-surface mb-4">กิจกรรมล่าสุด</h3>
+  <p id="activity-text" class="text-on-surface-variant font-body-lg mb-4">กำลังโหลด...</p>
+
+  <textarea id="activity-input" rows="2" placeholder="พิมพ์กิจกรรมล่าสุดที่นี่..." class="w-full rounded-xl border border-outline-variant p-3 font-body-md mb-3"></textarea>
+  <div class="flex items-center gap-3">
+    <button type="button" id="save-activity-btn" class="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label-lg cursor-pointer">บันทึกกิจกรรม</button>
+    <span id="activity-status" class="text-sm text-on-surface-variant"></span>
+  </div>
+</section>
             </div>
         </div>
     </div>
@@ -177,6 +183,54 @@
             button.classList.remove('scale-95');
         });
     });
+</script>
+<script>
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcNVIa0xGaKTLEMB0TF7Fmrf_dIwynwB_RDleB9FxRyaIa5Nw94o5us6LF0rvn15Be/exec';
+  const textEl = document.getElementById('activity-text');
+  const inputEl = document.getElementById('activity-input');
+  const btnEl = document.getElementById('save-activity-btn');
+  const statusEl = document.getElementById('activity-status');
+
+  async function loadActivity() {
+    try {
+      const res = await fetch(SCRIPT_URL);
+      const data = await res.json();
+      const current = data.activity || 'ยังไม่มีกิจกรรมล่าสุด';
+      textEl.textContent = current;
+      inputEl.value = data.activity || '';
+    } catch (err) {
+      textEl.textContent = 'โหลดข้อมูลไม่สำเร็จ';
+    }
+  }
+
+  btnEl.addEventListener('click', async () => {
+    const activity = inputEl.value.trim();
+    if (!activity) {
+      statusEl.textContent = 'กรุณาพิมพ์ข้อความก่อน';
+      return;
+    }
+
+    btnEl.disabled = true;
+    statusEl.textContent = 'กำลังบันทึก...';
+
+    try {
+      const body = new URLSearchParams({ activity });
+      const res = await fetch(SCRIPT_URL, { method: 'POST', body });
+      const data = await res.json();
+      if (data.ok) {
+        textEl.textContent = data.activity;
+        statusEl.textContent = 'บันทึกแล้ว';
+      } else {
+        statusEl.textContent = 'บันทึกไม่สำเร็จ';
+      }
+    } catch (err) {
+      statusEl.textContent = 'เชื่อมต่อไม่ได้';
+    } finally {
+      btnEl.disabled = false;
+    }
+  });
+
+  loadActivity();
 </script>
 </body>
 </html>
